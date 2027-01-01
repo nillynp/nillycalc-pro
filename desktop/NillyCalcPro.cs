@@ -1,6 +1,6 @@
-// ============================================================================
+﻿// ============================================================================
 // NillyCalc Pro — Ultra-Light Native Windows 11 & Graphic Designer Calculator
-// created by Nilly graphics (Sotiris Christos) — https://nillygraphics.com/
+// created by Nilly graphics — https://nillygraphics.com/
 // Strictly C# 5 compatible (.NET Framework 4.x csc.exe — 0 external DLLs)
 // Standard + Print/DPI (px/mm/cm/in/pt/pc) + CMYK/HEX Color Picker + VAT/m2
 // ============================================================================
@@ -21,11 +21,11 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("NillyCalc Pro")]
 [assembly: AssemblyDescription("Ultra-Light Windows 11 & Graphic Designer Calculator (DPI, mm/cm/in/pt/px, CMYK, Color Picker, VAT & m2)")]
-[assembly: AssemblyCompany("Nilly graphics (Sotiris Christos) — https://nillygraphics.com/")]
+[assembly: AssemblyCompany("Nilly graphics — https://nillygraphics.com/")]
 [assembly: AssemblyProduct("NillyCalc Pro")]
-[assembly: AssemblyCopyright("Copyright (c) 2026 Nilly graphics (Sotiris Christos)")]
-[assembly: AssemblyVersion("1.2.4.0")]
-[assembly: AssemblyFileVersion("1.2.4.0")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Nilly graphics")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 namespace NillyCalcPro
 {
@@ -110,24 +110,24 @@ namespace NillyCalcPro
         {
             CalcTheme t = new CalcTheme();
             t.IsDark = true;
-            t.WindowBg = Color.FromArgb(29, 31, 32);       // #1D1F20 Ariakit Charcoal
-            t.CardBg = Color.FromArgb(34, 36, 38);         // #222426 Ariakit Panel
-            t.CardBorder = Color.FromArgb(54, 57, 61);     // #36393D Hairline
+            t.WindowBg = Color.FromArgb(20, 21, 25);
+            t.CardBg = Color.FromArgb(30, 32, 39);
+            t.CardBorder = Color.FromArgb(53, 58, 70);
             t.TextPrimary = Color.FromArgb(242, 244, 247);
-            t.TextMuted = Color.FromArgb(154, 160, 168);
-            t.NumBtnBg = Color.FromArgb(39, 41, 43);       // #27292B Surface
-            t.NumBtnHover = Color.FromArgb(48, 51, 54);    // #303336 Hover
-            t.NumBtnPress = Color.FromArgb(34, 36, 38);
-            t.OpBtnBg = Color.FromArgb(34, 36, 38);
+            t.TextMuted = Color.FromArgb(166, 177, 196);
+            t.NumBtnBg = Color.FromArgb(40, 43, 52);
+            t.NumBtnHover = Color.FromArgb(56, 61, 73);
+            t.NumBtnPress = Color.FromArgb(30, 32, 39);
+            t.OpBtnBg = Color.FromArgb(30, 32, 39);
             t.OpBtnHover = Color.FromArgb(44, 47, 50);
             t.OpBtnPress = Color.FromArgb(27, 29, 30);
-            t.AccentBg = Color.FromArgb(252, 150, 31);     // #FC961F Nilly Orange
+            t.AccentBg = Color.FromArgb(252, 150, 31);
             t.AccentHover = Color.FromArgb(255, 169, 64);
             t.AccentText = Color.FromArgb(20, 21, 23);
-            t.StudioAccent = Color.FromArgb(252, 150, 31); // #FC961F Nilly Orange
-            t.InputBg = Color.FromArgb(24, 26, 27);        // #181A1B Recessed
-            t.InputBorder = Color.FromArgb(54, 57, 61);
-            t.TabActiveBg = Color.FromArgb(48, 51, 54);
+            t.StudioAccent = Color.FromArgb(252, 150, 31);
+            t.InputBg = Color.FromArgb(15, 17, 22);
+            t.InputBorder = Color.FromArgb(53, 58, 70);
+            t.TabActiveBg = Color.FromArgb(56, 61, 73);
             t.DangerColor = Color.FromArgb(240, 104, 118);
             t.OkColor = Color.FromArgb(166, 226, 46);
             return t;
@@ -170,6 +170,7 @@ namespace NillyCalcPro
     {
         public Win11BtnStyle StyleKind = Win11BtnStyle.Digit;
         public CalcTheme Theme = CalcTheme.Win11Dark();
+        public NillyHub.AkIcon Glyph=NillyHub.AkIcon.None;
         public int CornerRadius = 5;
         public bool IsToggled = false;
         private bool _hover = false;
@@ -244,6 +245,7 @@ namespace NillyCalcPro
                 }
             }
 
+            if(Glyph!=NillyHub.AkIcon.None) { NillyHub.AkDraw.DrawIcon(g,Glyph,Width/2,Height/2,17,fg); return; }
             TextRenderer.DrawText(g, this.Text, this.Font, this.ClientRectangle, fg,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
@@ -559,7 +561,7 @@ namespace NillyCalcPro
     // ========================================================================
     // 6. MAIN WINDOWS 11 STUDIO CALCULATOR WINDOW (MainForm)
     // ========================================================================
-    internal class MainForm : Form
+    internal sealed partial class MainForm : Form
     {
         private CalcTheme _theme = CalcTheme.Win11Dark();
         private bool _pinned = false;
@@ -589,6 +591,7 @@ namespace NillyCalcPro
         private Label _lblMemBadge;
         private List<string> _history = new List<string>();
         private Panel _historyOverlay;
+        private readonly List<Win11Button> _keypad=new List<Win11Button>();
         private ListBox _historyList;
 
         // Tab 1: Print & DPI Studio (in, mm, cm, px, pt, pc)
@@ -622,19 +625,24 @@ namespace NillyCalcPro
         private CheckBox _chkM2Vat;
         private Label _lblM2Result;
 
-        private static string SettingsPath
+        private string SettingsPath
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NillyCalcPro\\settings.ini"); }
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NillyCalcPro","profiles",_owner,"settings.bin"); }
         }
 
         public MainForm() : this(null) { }
 
-        public MainForm(string initialHex)
+        public MainForm(string initialHex) : this(initialHex,null,true) { }
+        internal MainForm(string initialHex,FileStream lease,bool primary)
         {
+            _lease=lease;
+            _primary=primary;
+            if(lease!=null && NillyShellAI.AccountScope.CanPersist)_owner=NillyShellAI.AccountScope.Key;
             this.Text = "NillyCalc Pro";
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
-            this.ClientSize = new Size(444, 650);
+            this.AutoScaleMode=AutoScaleMode.None;
+            this.ClientSize = new Size(464, Math.Min(726, Screen.FromPoint(Cursor.Position).WorkingArea.Height-48));
             this.StartPosition = FormStartPosition.CenterScreen;
             this.KeyPreview = true;
 
@@ -655,13 +663,14 @@ namespace NillyCalcPro
 
             BuildUI();
             LoadSettings();
+            _lblToast.Text=StatusText;
             ApplyTheme(_theme);
             SwitchTab(0);
             UpdateAllUnitsFromInches(210.0 / 25.4, null);
             RecalcCanvasSpecs();
             SetStudioColor(_curColor, false);
             RecalcVatFromNet();
-            RecalcM2();
+            UpdateRate();
 
             if (!string.IsNullOrEmpty(initialHex))
             {
@@ -675,10 +684,11 @@ namespace NillyCalcPro
 
             _toastTimer = new System.Windows.Forms.Timer();
             _toastTimer.Interval = 1600;
-            _toastTimer.Tick += delegate { _toastTimer.Stop(); _lblToast.Text = "NillyCalc Pro · Nilly graphics (Ctrl+1..4 tabs · Ctrl+Shift+C Pipette)"; };
+            _toastTimer.Tick += delegate { _toastTimer.Stop(); _lblToast.Text = StatusText; };
 
             this.HandleCreated += delegate { Native.SetDarkTitleBar(this.Handle, _theme.IsDark); };
-            this.FormClosing += delegate { SaveSettings(); };
+            this.FormClosing += delegate { if(!ReloadProfile && _primary && Member && !SaveSettings())MessageBox.Show(this,"Οι νέες ρυθμίσεις και το ιστορικό δεν αποθηκεύτηκαν.","NillyCalc Pro"); };
+            this.Disposed+=delegate{_toastTimer.Dispose();};
             this.KeyDown += OnGlobalKeyDown;
         }
 
@@ -693,7 +703,7 @@ namespace NillyCalcPro
             try
             {
                 Clipboard.SetText(text);
-                ShowToast("Copied: " + label + " (" + text + ")");
+                ShowToast("Αντιγράφηκε · " + label + " (" + text + ")");
             }
             catch { }
         }
@@ -721,7 +731,7 @@ namespace NillyCalcPro
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("=== NillyCalc Pro — Σύνοψη Υπολογισμών ===");
             sb.AppendLine("Ημερομηνία: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
-            sb.AppendLine("created by Nilly graphics (Sotiris Christos) — nillygraphics.com");
+            sb.AppendLine("created by Nilly graphics — nillygraphics.com");
             sb.AppendLine("");
             if (_lblDisp != null) sb.AppendLine("Τρέχον Αποτέλεσμα:  " + _lblDisp.Text);
             if (_lblExpr != null && !string.IsNullOrEmpty(_lblExpr.Text)) sb.AppendLine("Πράξη:  " + _lblExpr.Text);
@@ -752,13 +762,17 @@ namespace NillyCalcPro
             {
                 try
                 {
-                    string tmp = Path.Combine(Path.GetTempPath(), "NillyCalc_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".txt");
-                    File.WriteAllText(tmp, content, new UTF8Encoding(false));
+                    string tmp;
+                    using(var save=new SaveFileDialog {Title="Αποθήκευση σύνοψης για το NillyNote Pro",Filter="Κείμενο (*.txt)|*.txt",FileName="Υπολογισμοί.txt",AddExtension=true,OverwritePrompt=true}) {
+                        if(save.ShowDialog(this)!=DialogResult.OK)return;
+                        tmp=save.FileName;
+                    }
+                    WriteAtomic(tmp,Encoding.UTF8.GetBytes(content));
                     Process.Start(new ProcessStartInfo(noteExe, "\"" + tmp + "\"") { WorkingDirectory = Path.GetDirectoryName(noteExe), UseShellExecute = true });
                     ShowToast("↗ Εστάλη στο NillyNote Pro!");
                     return;
                 }
-                catch { }
+                catch { ShowToast("Η εξαγωγή στο NillyNote Pro απέτυχε"); return; }
             }
             try { Clipboard.SetText(content); ShowToast("✓ Αντιγράφηκε η σύνοψη στο πρόχειρο (βάλε NillyNote Pro για άμεσο άνοιγμα)"); } catch { }
         }
@@ -768,16 +782,16 @@ namespace NillyCalcPro
             // 1. Top Ariakit Navigation & Vector Utility Bar
             _topBar = new Panel();
             _topBar.Dock = DockStyle.Top;
-            _topBar.Height = 44;
+            _topBar.Height = 52;
             _topBar.Paint += delegate(object s, PaintEventArgs pe)
             {
                 using (Pen p = new Pen(_theme.CardBorder))
                     pe.Graphics.DrawLine(p, 0, _topBar.Height - 1, _topBar.Width, _topBar.Height - 1);
             };
 
-            string[] names = new string[] { "Standard", "Print·DPI", "CMYK", "ΦΠΑ·m²" };
-            int[] widths = new int[] { 76, 76, 62, 68 };
-            int x = 8;
+            string[] names = new string[] { "Αριθμομηχανή", "Εκτύπωση", "Χρώμα", "ΦΠΑ / m²" };
+            int[] widths = new int[] { 129, 106, 86, 102 };
+            int x = 16;
             for (int i = 0; i < 4; i++)
             {
                 int idx = i;
@@ -785,7 +799,8 @@ namespace NillyCalcPro
                 tb.Kind = AkKind.Tab;
                 tb.Text = names[i];
                 tb.Font = new Font("Segoe UI", 8.6f, FontStyle.Bold);
-                tb.Bounds = new Rectangle(x, 6, widths[i], 34);
+                tb.Bounds = new Rectangle(x, 8, widths[i], 36);
+                tb.Radius=10;
                 tb.Click += delegate { SwitchTab(idx); };
                 _tabBtns[i] = tb;
                 _topBar.Controls.Add(tb);
@@ -814,19 +829,19 @@ namespace NillyCalcPro
             _btnTheme.Icon = AkIcon.Sun;
             _btnTheme.Text = "";
             _btnTheme.Bounds = new Rectangle(402, 8, 34, 28);
-            _btnTheme.Click += delegate { ApplyTheme(_theme.IsDark ? CalcTheme.Win11Light() : CalcTheme.Win11Dark()); };
+            _btnTheme.Click += delegate { ChangeTheme(); };
             _topBar.Controls.Add(_btnTheme);
 
             ToolTip tip = new ToolTip();
-            AkButton.SetHint(tip, _btnPipetteTop, "Screen Color Picker / Πιπέτα Οθόνης (Ctrl+Shift+C)");
-            AkButton.SetHint(tip, _btnPin, "Keep on Top / Καρφίτσωμα (Ctrl+T)");
-            AkButton.SetHint(tip, _btnTheme, "Switch Dark / Light Theme");
+            AkButton.SetHint(tip, _btnPipetteTop, "Πιπέτα οθόνης (Ctrl+Shift+C)");
+            AkButton.SetHint(tip, _btnPin, "Καρφίτσωμα (Ctrl+T)");
+            AkButton.SetHint(tip, _btnTheme, "Εναλλαγή θέματος");
 
             // 2. Subtle Bottom Footer / Toast + 1-Click Send to NillyNote Pro
             Panel footerBar = new Panel();
             footerBar.Dock = DockStyle.Bottom;
-            footerBar.Height = 30;
-            footerBar.Padding = new Padding(0, 2, 8, 2);
+            footerBar.Height = 36;
+            footerBar.Padding = new Padding(10, 4, 17, 4);
             footerBar.Paint += delegate(object s, PaintEventArgs pe)
             {
                 using (Pen p = new Pen(_theme.CardBorder))
@@ -839,14 +854,14 @@ namespace NillyCalcPro
             _lblToast.Padding = new Padding(8, 0, 4, 0);
             _lblToast.Font = new Font("Segoe UI", 7.8f);
             _lblToast.AutoEllipsis = true;
-            _lblToast.Text = "NillyCalc Pro · Nilly graphics (Ctrl+1..4 tabs)";
+            _lblToast.Text = StatusText;
 
             AkButton btnSendNote = new AkButton();
             btnSendNote.Kind = AkKind.AccentOutline;
             btnSendNote.Icon = AkIcon.External;
-            btnSendNote.Text = "Note";
+            btnSendNote.Text = "NillyNote";
             btnSendNote.Dock = DockStyle.Right;
-            btnSendNote.Width = 72;
+            btnSendNote.Width = 100;
             btnSendNote.Font = new Font("Segoe UI", 8.0f, FontStyle.Bold);
             btnSendNote.Click += delegate { SendToNillyNote(); };
             AkButton.SetHint(tip, btnSendNote, "Αποστολή αποτελέσματος, ιστορικού & ΦΠΑ/m² απευθείας σε NillyNote Pro");
@@ -857,7 +872,8 @@ namespace NillyCalcPro
             // 3. Content Host
             _contentHost = new Panel();
             _contentHost.Dock = DockStyle.Fill;
-            _contentHost.Padding = new Padding(8, 2, 8, 4);
+            _contentHost.Padding = new Padding(18,5,18,4);
+            _contentHost.SizeChanged+=delegate { _contentHost.Padding=_contentHost.Height<575 ? new Padding(9,4,6,2) : new Padding(18,5,18,4); };
 
             _tabPanels[0] = BuildStandardTab();
             _tabPanels[1] = BuildPrintDpiTab();
@@ -867,6 +883,8 @@ namespace NillyCalcPro
             for (int i = 0; i < 4; i++)
             {
                 _tabPanels[i].Dock = DockStyle.Fill;
+                _tabPanels[i].AutoScroll = true;
+                _tabPanels[i].AutoScrollMinSize = new Size(0, 0);
                 _tabPanels[i].Visible = (i == 0);
                 _contentHost.Controls.Add(_tabPanels[i]);
             }
@@ -874,6 +892,7 @@ namespace NillyCalcPro
             this.Controls.Add(_contentHost);
             this.Controls.Add(footerBar);
             this.Controls.Add(_topBar);
+            BuildSuiteBar();
         }
 
         // ====================================================================
@@ -894,6 +913,7 @@ namespace NillyCalcPro
             _lblExpr = new Label();
             _lblExpr.Bounds = new Rectangle(42, 4, 382, 24);
             _lblExpr.TextAlign = ContentAlignment.MiddleRight;
+            _lblExpr.AutoEllipsis=true;
             _lblExpr.Font = new Font("Segoe UI", 10.5f);
             _lblExpr.Text = "";
             p.Controls.Add(_lblExpr);
@@ -915,7 +935,8 @@ namespace NillyCalcPro
             {
                 string lbl = memLabels[i];
                 Win11Button b = new Win11Button();
-                b.Text = lbl;
+                b.Text = lbl=="Hist" || lbl=="Copy" ? "" : lbl;
+                if(lbl=="Hist" || lbl=="Copy") {b.Glyph=lbl=="Hist" ? NillyHub.AkIcon.List : NillyHub.AkIcon.Copy; b.AccessibleName=lbl=="Hist"?"Ιστορικό":"Αντιγραφή";AkButton.SetHint(new ToolTip(),b,b.AccessibleName);}
                 b.Font = new Font("Segoe UI", 8.2f, FontStyle.Bold);
                 b.StyleKind = (lbl == "+24%" || lbl == "÷1.24") ? Win11BtnStyle.StudioPill : Win11BtnStyle.Subtle;
                 b.CornerRadius = 4;
@@ -936,9 +957,9 @@ namespace NillyCalcPro
             };
 
             int startY = 136;
-            int cols = 4, rows = 6, gap = 5;
+            int cols = 4, rows = 6, gap = 8;
             int btnW = (420 - gap * (cols - 1)) / cols;
-            int btnH = 62;
+            int btnH = 63;
 
             for (int r = 0; r < rows; r++)
             {
@@ -947,7 +968,7 @@ namespace NillyCalcPro
                     string key = grid[r, c];
                     Win11Button btn = new Win11Button();
                     btn.Text = key;
-                    btn.CornerRadius = 6;
+                    btn.CornerRadius = 11;
                     btn.Bounds = new Rectangle(4 + c * (btnW + gap), startY + r * (btnH + gap), btnW, btnH);
 
                     bool isDigit = (key.Length == 1 && char.IsDigit(key[0])) || key == "." || key == "±";
@@ -968,35 +989,38 @@ namespace NillyCalcPro
                     }
 
                     btn.Click += delegate { HandleCalcKey(key); };
+                    _keypad.Add(btn);
                     p.Controls.Add(btn);
                 }
             }
 
             // Collapsible History Overlay inside Standard tab
             _historyOverlay = new Panel();
-            _historyOverlay.Bounds = new Rectangle(4, 138, 420, 434);
+            _historyOverlay.Bounds = new Rectangle(4, 138, 420, 422);
             _historyOverlay.Visible = false;
 
             Label hTitle = new Label();
-            hTitle.Text = "Calculation History (click to reuse)";
+            hTitle.Text = "Ιστορικό  ·  Επίλεξε αποτέλεσμα για χρήση";
             hTitle.Dock = DockStyle.Top;
-            hTitle.Height = 28;
+            hTitle.Height = 38;
             hTitle.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-            hTitle.Padding = new Padding(6, 4, 0, 0);
+            hTitle.Padding = new Padding(8, 8, 0, 0);
 
             Win11Button btnClearHist = new Win11Button();
-            btnClearHist.Text = "Clear History";
+            btnClearHist.Text = "Διαγραφή ιστορικού";
             btnClearHist.Dock = DockStyle.Bottom;
-            btnClearHist.Height = 32;
+            btnClearHist.Height = 40;
             btnClearHist.Font = new Font("Segoe UI", 9f);
             btnClearHist.StyleKind = Win11BtnStyle.Operator;
-            btnClearHist.Click += delegate { _history.Clear(); _historyList.Items.Clear(); };
+            btnClearHist.Click += delegate { _history.Clear(); _historyList.Items.Clear(); ShowHistory(false); if(_primary && Member && !SaveSettings())ShowToast("Η διαγραφή δεν αποθηκεύτηκε"); };
 
             _historyList = new ListBox();
             _historyList.Dock = DockStyle.Fill;
             _historyList.BorderStyle = BorderStyle.None;
             _historyList.Font = new Font("Consolas", 10.5f);
-            _historyList.ItemHeight = 24;
+            _historyList.ItemHeight = 32;
+            _historyList.IntegralHeight=false;
+            _historyList.HorizontalScrollbar=true;
             _historyList.SelectedIndexChanged += delegate
             {
                 if (_historyList.SelectedItem != null)
@@ -1007,7 +1031,7 @@ namespace NillyCalcPro
                     {
                         SetDisplayValue(item.Substring(eq + 1).Trim());
                         _freshEntry = true;
-                        _historyOverlay.Visible = false;
+                        ShowHistory(false);
                     }
                 }
             };
@@ -1025,6 +1049,7 @@ namespace NillyCalcPro
         {
             _lblDisp.Text = txt;
             float sz = txt.Length <= 11 ? 34f : (txt.Length <= 15 ? 26f : 20f);
+            if(txt.Length>20){double v;if(StudioMath.TryParseNum(txt,out v))_lblDisp.Text=v.ToString("0.############E+0",CultureInfo.InvariantCulture);}
             if (Math.Abs(_lblDisp.Font.Size - sz) > 0.5f)
                 _lblDisp.Font = new Font("Segoe UI Semibold", sz, FontStyle.Bold);
         }
@@ -1038,7 +1063,7 @@ namespace NillyCalcPro
         private void HandleQuickAction(string act)
         {
             double cur = CurrentVal();
-            if (act == "MC") { _memory = 0; _hasMemory = false; _lblMemBadge.Text = ""; ShowToast("Memory cleared"); }
+            if (act == "MC") { _memory = 0; _hasMemory = false; _lblMemBadge.Text = ""; ShowToast("Η μνήμη καθαρίστηκε"); }
             else if (act == "MR") { if (_hasMemory) { SetDisplayValue(StudioMath.Fmt(_memory, 8)); _freshEntry = true; } }
             else if (act == "M+") { _memory += cur; _hasMemory = true; _lblMemBadge.Text = "M"; ShowToast("M = " + StudioMath.Fmt(_memory, 4)); }
             else if (act == "M-") { _memory -= cur; _hasMemory = true; _lblMemBadge.Text = "M"; ShowToast("M = " + StudioMath.Fmt(_memory, 4)); }
@@ -1059,7 +1084,13 @@ namespace NillyCalcPro
                 _freshEntry = true;
             }
             else if (act == "Copy") { CopyText(_lblDisp.Text, "Result"); }
-            else if (act == "Hist") { _historyOverlay.Visible = !_historyOverlay.Visible; _historyOverlay.BringToFront(); }
+            else if (act == "Hist") { ShowHistory(!_historyOverlay.Visible); }
+        }
+
+        private void ShowHistory(bool visible) {
+            foreach(var key in _keypad) key.Visible=!visible;
+            _historyOverlay.Visible=visible;
+            if(visible){_historyOverlay.BringToFront();_historyList.ClearSelected();}
         }
 
         private void AddHistory(string entry)
@@ -1072,6 +1103,7 @@ namespace NillyCalcPro
 
         public void HandleCalcKey(string key)
         {
+            if(_historyOverlay.Visible)ShowHistory(false);
             if (key.Length == 1 && char.IsDigit(key[0]))
             {
                 if (_freshEntry || _lblDisp.Text == "0" || _lblDisp.Text == "Error")
@@ -1198,7 +1230,7 @@ namespace NillyCalcPro
             Panel p = new Panel();
 
             // Section 1: DPI Selector
-            Label lDpi = MakeSectionTitle("RESOLUTION (DPI / PPI)", 4, 6);
+            Label lDpi = MakeSectionTitle("ΑΝΑΛΥΣΗ ΕΚΤΥΠΩΣΗΣ  ·  DPI / PPI", 4, 6);
             p.Controls.Add(lDpi);
 
             int[] dpis = new int[] { 72, 96, 150, 300, 600 };
@@ -1240,17 +1272,17 @@ namespace NillyCalcPro
             p.Controls.Add(lDpiTag);
 
             // Section 2: 6 Live Simultaneous Designer Units (2 columns x 3 rows)
-            p.Controls.Add(MakeSectionTitle("INSTANT UNIT CONVERTER (type in any box)", 4, 66));
+            p.Controls.Add(MakeSectionTitle("ΜΕΤΑΤΡΟΠΗ ΜΟΝΑΔΩΝ", 4, 66));
 
-            _txtPx = AddUnitRow(p, "Pixels (px)", 4, 88, "px");
-            _txtMm = AddUnitRow(p, "Millimeters (mm)", 218, 88, "mm");
-            _txtCm = AddUnitRow(p, "Centimeters (cm)", 4, 138, "cm");
-            _txtIn = AddUnitRow(p, "Inches (in)", 218, 138, "in");
-            _txtPt = AddUnitRow(p, "Points (pt)", 4, 188, "pt");
+            _txtPx = AddUnitRow(p, "Εικονοστοιχεία (px)", 4, 88, "px");
+            _txtMm = AddUnitRow(p, "Χιλιοστά (mm)", 218, 88, "mm");
+            _txtCm = AddUnitRow(p, "Εκατοστά (cm)", 4, 138, "cm");
+            _txtIn = AddUnitRow(p, "Ίντσες (in)", 218, 138, "in");
+            _txtPt = AddUnitRow(p, "Στιγμές (pt)", 4, 188, "pt");
             _txtPc = AddUnitRow(p, "Picas (pc)", 218, 188, "pc");
 
             // Section 3: 2D Print Canvas, Paper Presets, Bleed & Aspect Ratio Lock
-            p.Controls.Add(MakeSectionTitle("PRINT CANVAS · PRESETS · BLEED · ASPECT SCALE", 4, 244));
+            p.Controls.Add(MakeSectionTitle("ΔΙΑΣΤΑΣΕΙΣ ΕΚΤΥΠΩΣΗΣ", 4, 244));
 
             _cmbPreset = new ComboBox();
             _cmbPreset.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -1263,7 +1295,7 @@ namespace NillyCalcPro
                 "A2 — 420 × 594 mm",
                 "A1 — 594 × 841 mm",
                 "A0 — 841 × 1189 mm",
-                "Business Card — 85 × 55 mm",
+                "Επαγγελματική κάρτα — 85 × 55 mm",
                 "Roll-Up Banner — 85 × 200 cm",
                 "Instagram Post — 1080 × 1080 px",
                 "Instagram Story — 1080 × 1920 px",
@@ -1283,40 +1315,40 @@ namespace NillyCalcPro
             _cmbCanvasUnit.SelectedIndexChanged += delegate { RecalcCanvasSpecs(); };
             p.Controls.Add(_cmbCanvasUnit);
 
-            p.Controls.Add(MakeMutedLabel("Width", 4, 302, 95));
+            p.Controls.Add(MakeMutedLabel("Πλάτος", 4, 302, 95));
             _txtCanvasW = MakeInputBox("210", 4, 320, 95);
             _txtCanvasW.TextChanged += delegate { RecalcCanvasSpecs(); };
             p.Controls.Add(_txtCanvasW);
 
-            p.Controls.Add(MakeMutedLabel("Height", 107, 302, 95));
+            p.Controls.Add(MakeMutedLabel("Ύψος", 107, 302, 95));
             _txtCanvasH = MakeInputBox("297", 107, 320, 95);
             _txtCanvasH.TextChanged += delegate { RecalcCanvasSpecs(); };
             p.Controls.Add(_txtCanvasH);
 
-            p.Controls.Add(MakeMutedLabel("Bleed (mm)", 210, 302, 84));
+            p.Controls.Add(MakeMutedLabel("Ξάκρισμα mm", 210, 302, 84));
             _txtBleed = MakeInputBox("3", 210, 320, 84);
             _txtBleed.TextChanged += delegate { RecalcCanvasSpecs(); };
             p.Controls.Add(_txtBleed);
 
-            p.Controls.Add(MakeMutedLabel("Scale New W", 302, 302, 122));
+            p.Controls.Add(MakeMutedLabel("Νέο πλάτος", 302, 302, 122));
             _txtScaleNewW = MakeInputBox("", 302, 320, 122);
             _txtScaleNewW.TextChanged += delegate { RecalcCanvasSpecs(); };
             p.Controls.Add(_txtScaleNewW);
 
             // Live Specs Output Card
             _lblCanvasSpecs = new Label();
-            _lblCanvasSpecs.Bounds = new Rectangle(4, 362, 420, 160);
+            _lblCanvasSpecs.Bounds = new Rectangle(4, 362, 420, 146);
             _lblCanvasSpecs.Font = new Font("Consolas", 9.5f);
             _lblCanvasSpecs.Padding = new Padding(10);
             _lblCanvasSpecs.Tag = "CARD";
             p.Controls.Add(_lblCanvasSpecs);
 
             Win11Button btnCopySpecs = new Win11Button();
-            btnCopySpecs.Text = "Copy Print Specs";
+            btnCopySpecs.Text = "Αντιγραφή προδιαγραφών εκτύπωσης";
             btnCopySpecs.StyleKind = Win11BtnStyle.Accent;
             btnCopySpecs.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            btnCopySpecs.Bounds = new Rectangle(4, 530, 420, 36);
-            btnCopySpecs.Click += delegate { CopyText(_lblCanvasSpecs.Text.Trim(), "Print Specs"); };
+            btnCopySpecs.Bounds = new Rectangle(4, 519, 420, 40);
+            btnCopySpecs.Click += delegate { CopyText(_lblCanvasSpecs.Text.Trim(), "Εκτύπωση"); };
             p.Controls.Add(btnCopySpecs);
 
             return p;
@@ -1336,7 +1368,10 @@ namespace NillyCalcPro
             parent.Controls.Add(tb);
 
             Win11Button cp = new Win11Button();
-            cp.Text = "Cp";
+            cp.Text = "";
+            cp.AccessibleName="Αντιγραφή "+unit;
+            cp.Glyph=NillyHub.AkIcon.Copy;
+
             cp.Font = new Font("Segoe UI", 8f, FontStyle.Bold);
             cp.StyleKind = Win11BtnStyle.Operator;
             cp.CornerRadius = 4;
@@ -1411,7 +1446,7 @@ namespace NillyCalcPro
             double w, h, bleed;
             if (!StudioMath.TryParseNum(_txtCanvasW.Text, out w) || !StudioMath.TryParseNum(_txtCanvasH.Text, out h) || w <= 0 || h <= 0)
             {
-                _lblCanvasSpecs.Text = "Enter valid Width && Height...";
+                _lblCanvasSpecs.Text = "Συμπλήρωσε το πλάτος και το ύψος.";
                 return;
             }
             if (!StudioMath.TryParseNum(_txtBleed.Text, out bleed) || bleed < 0) bleed = 0;
@@ -1430,17 +1465,17 @@ namespace NillyCalcPro
             double cmykMb = ((double)wPx * hPx * 4.0) / (1024.0 * 1024.0);
 
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine(string.Format("Pixels @ {0:0} DPI :  {1} × {2} px  ({3:0.00} MP)", _dpi, wPx, hPx, mp));
-            sb.AppendLine(string.Format("Trim Size       :  {0} × {1} mm  ({2} × {3} in)", StudioMath.Fmt(wMm, 1), StudioMath.Fmt(hMm, 1), StudioMath.Fmt(wIn, 2), StudioMath.Fmt(hIn, 2)));
+            sb.AppendLine(string.Format("{0:0} DPI       ·  {1} × {2} px  ({3:0.00} MP)", _dpi, wPx, hPx, mp));
+            sb.AppendLine(string.Format("Κοπή          ·  {0} × {1} mm  ({2} × {3} in)", StudioMath.Fmt(wMm, 1), StudioMath.Fmt(hMm, 1), StudioMath.Fmt(wIn, 2), StudioMath.Fmt(hIn, 2)));
             if (bleed > 0)
-                sb.AppendLine(string.Format("+ {0:0.#}mm Bleed   :  {1} × {2} mm  ({3} × {4} px)", bleed, StudioMath.Fmt(bwMm, 1), StudioMath.Fmt(bhMm, 1), bwPx, bhPx));
-            sb.AppendLine(string.Format("Aspect Ratio    :  {0}   |   CMYK Raw ~{1:0.0} MB", StudioMath.FormatAspectRatio(wIn, hIn), cmykMb));
+                sb.AppendLine(string.Format("Ξάκρισμα {0:0.#} mm  ·  {1} × {2} mm  ({3} × {4} px)", bleed, StudioMath.Fmt(bwMm, 1), StudioMath.Fmt(bhMm, 1), bwPx, bhPx));
+            sb.AppendLine(string.Format("Αναλογία      ·  {0}\nCMYK          ·  ~{1:0.0} MB", StudioMath.FormatAspectRatio(wIn, hIn), cmykMb));
 
             double newW;
             if (StudioMath.TryParseNum(_txtScaleNewW.Text, out newW) && newW > 0)
             {
                 double newH = newW * (h / w);
-                sb.AppendLine(string.Format("Scaled ({0})      :  {1} × {2} {0}  (locked ratio)", u, StudioMath.Fmt(newW, 2), StudioMath.Fmt(newH, 2)));
+                sb.AppendLine(string.Format("Υπό κλίμακα   ·  {1} × {2} {0}", u, StudioMath.Fmt(newW, 2), StudioMath.Fmt(newH, 2)));
             }
             _lblCanvasSpecs.Text = sb.ToString();
         }
@@ -1468,6 +1503,8 @@ namespace NillyCalcPro
             _lblSwatchWcag.Bounds = new Rectangle(16, 54, 240, 24);
             _lblSwatchWcag.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             _lblSwatchWcag.BackColor = Color.Transparent;
+            _lblSwatchWcag.Click += delegate {CopyText(StudioMath.ToHex(_lblSwatchWcag.ForeColor),"HEX");};
+            _lblSwatchWcag.Cursor=_lblSwatchHex.Cursor=Cursors.Hand;
 
             _lblSwatchTac = new Label();
             _lblSwatchTac.Bounds = new Rectangle(228, 16, 180, 60);
@@ -1482,7 +1519,7 @@ namespace NillyCalcPro
 
             // Screen Pipette + Color Wheel Buttons
             Win11Button btnPick = new Win11Button();
-            btnPick.Text = "Pick Color from Screen (Ctrl+Shift+C)";
+            btnPick.Text = "Πιπέτα οθόνης  ·  Ctrl+Shift+C";
             btnPick.StyleKind = Win11BtnStyle.Accent;
             btnPick.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             btnPick.Bounds = new Rectangle(4, 106, 278, 36);
@@ -1490,7 +1527,7 @@ namespace NillyCalcPro
             p.Controls.Add(btnPick);
 
             Win11Button btnWheel = new Win11Button();
-            btnWheel.Text = "Color Wheel...";
+            btnWheel.Text = "Επιλογή χρώματος";
             btnWheel.StyleKind = Win11BtnStyle.Operator;
             btnWheel.Font = new Font("Segoe UI", 9.5f);
             btnWheel.Bounds = new Rectangle(288, 106, 136, 36);
@@ -1516,7 +1553,7 @@ namespace NillyCalcPro
                 if (StudioMath.TryParseHex(_txtHex.Text, out c)) SetStudioColor(c, false, _txtHex);
             };
             p.Controls.Add(_txtHex);
-            p.Controls.Add(MakeCopyBtn("Copy HEX", 300, 172, 124, delegate { CopyText(StudioMath.ToHex(_curColor), "HEX"); }));
+            p.Controls.Add(MakeCopyBtn("Αντιγραφή HEX", 300, 172, 124, delegate { CopyText(StudioMath.ToHex(_curColor), "HEX"); }));
 
             // RGB row
             p.Controls.Add(MakeSectionTitle("RGB (0 – 255)", 4, 210));
@@ -1532,10 +1569,10 @@ namespace NillyCalcPro
             };
             _txtR.TextChanged += onRgb; _txtG.TextChanged += onRgb; _txtB.TextChanged += onRgb;
             p.Controls.Add(_txtR); p.Controls.Add(_txtG); p.Controls.Add(_txtB);
-            p.Controls.Add(MakeCopyBtn("Copy rgb()", 300, 230, 124, delegate { CopyText("rgb(" + _curColor.R + ", " + _curColor.G + ", " + _curColor.B + ")", "RGB"); }));
+            p.Controls.Add(MakeCopyBtn("Αντιγραφή RGB", 300, 230, 124, delegate { CopyText("rgb(" + _curColor.R + ", " + _curColor.G + ", " + _curColor.B + ")", "RGB"); }));
 
             // CMYK row (Prepress Print!)
-            p.Controls.Add(MakeSectionTitle("CMYK % (PRINT / PREPRESS)", 4, 268));
+            p.Controls.Add(MakeSectionTitle("CMYK %  ·  ΠΡΟΕΚΤΥΠΩΣΗ", 4, 268));
             _txtC = MakeInputBox("0", 4, 288, 68);
             _txtM = MakeInputBox("40", 78, 288, 68);
             _txtY = MakeInputBox("88", 152, 288, 68);
@@ -1549,7 +1586,7 @@ namespace NillyCalcPro
             };
             _txtC.TextChanged += onCmyk; _txtM.TextChanged += onCmyk; _txtY.TextChanged += onCmyk; _txtK.TextChanged += onCmyk;
             p.Controls.Add(_txtC); p.Controls.Add(_txtM); p.Controls.Add(_txtY); p.Controls.Add(_txtK);
-            p.Controls.Add(MakeCopyBtn("Copy CMYK", 300, 288, 124, delegate { CopyText(string.Format("cmyk({0}%, {1}%, {2}%, {3}%)", _txtC.Text, _txtM.Text, _txtY.Text, _txtK.Text), "CMYK"); }));
+            p.Controls.Add(MakeCopyBtn("Αντιγραφή CMYK", 300, 288, 124, delegate { CopyText(string.Format("cmyk({0}%, {1}%, {2}%, {3}%)", _txtC.Text, _txtM.Text, _txtY.Text, _txtK.Text), "CMYK"); }));
 
             // HSL row
             p.Controls.Add(MakeSectionTitle("HSL (H° · S% · L%)", 4, 326));
@@ -1565,10 +1602,10 @@ namespace NillyCalcPro
             };
             _txtH.TextChanged += onHsl; _txtS.TextChanged += onHsl; _txtL.TextChanged += onHsl;
             p.Controls.Add(_txtH); p.Controls.Add(_txtS); p.Controls.Add(_txtL);
-            p.Controls.Add(MakeCopyBtn("Copy hsl()", 300, 346, 124, delegate { CopyText(string.Format("hsl({0}, {1}%, {2}%)", _txtH.Text, _txtS.Text, _txtL.Text), "HSL"); }));
+            p.Controls.Add(MakeCopyBtn("Αντιγραφή HSL", 300, 346, 124, delegate { CopyText(string.Format("hsl({0}, {1}%, {2}%)", _txtH.Text, _txtS.Text, _txtL.Text), "HSL"); }));
 
             // 5 Tints & Shades
-            p.Controls.Add(MakeSectionTitle("TINTS & SHADES (click to select)", 4, 392));
+            p.Controls.Add(MakeSectionTitle("ΑΠΟΧΡΩΣΕΙΣ", 4, 392));
             for (int i = 0; i < 5; i++)
             {
                 Panel sb = new Panel();
@@ -1580,7 +1617,7 @@ namespace NillyCalcPro
             }
 
             // 8 Recent Swatches
-            p.Controls.Add(MakeSectionTitle("RECENT COLORS", 4, 474));
+            p.Controls.Add(MakeSectionTitle("ΠΡΟΣΦΑΤΑ ΧΡΩΜΑΤΑ", 4, 474));
             for (int i = 0; i < 8; i++)
             {
                 Panel rb = new Panel();
@@ -1613,7 +1650,7 @@ namespace NillyCalcPro
                     if (eye.DidPick) { picked = eye.PickedColor; ok = true; }
                 }
             }
-            catch (Exception ex) { ShowToast("Pipette error: " + ex.Message); }
+            catch (Exception ex) { ShowToast("Σφάλμα πιπέτας · " + ex.Message); }
             finally
             {
                 this.Show();
@@ -1644,14 +1681,14 @@ namespace NillyCalcPro
 
                 _swatchBanner.BackColor = col;
                 double lum = StudioMath.RelativeLuminance(col);
-                Color fg = lum > 0.38 ? Color.FromArgb(20, 20, 20) : Color.White;
+                Color fg = lum > 0.17913 ? Color.Black : Color.White;
                 _lblSwatchHex.ForeColor = fg;
                 _lblSwatchWcag.ForeColor = fg;
                 _lblSwatchTac.ForeColor = fg;
 
                 _lblSwatchHex.Text = StudioMath.ToHex(col);
-                _lblSwatchWcag.Text = (lum > 0.38 ? "Best text: BLACK" : "Best text: WHITE") + "  (click to copy)";
-                _lblSwatchTac.Text = "CMYK " + c + "/" + m + "/" + y + "/" + k + "%\nTotal Ink (TAC): " + tac + "%" + (tac > 300 ? " !" : " OK");
+                _lblSwatchWcag.Text = (fg==Color.Black?"Μαύρο κείμενο":"Λευκό κείμενο") + "  ·  Αντιγραφή";
+                _lblSwatchTac.Text = "CMYK " + c + "/" + m + "/" + y + "/" + k + "%\nΜελάνη (TAC) " + tac + "%" + (tac > 300 ? " !" : " OK");
 
                 if (source != _txtHex) _txtHex.Text = StudioMath.ToHex(col);
                 if (source != _txtR) { _txtR.Text = col.R.ToString(); _txtG.Text = col.G.ToString(); _txtB.Text = col.B.ToString(); }
@@ -1694,7 +1731,7 @@ namespace NillyCalcPro
             Panel p = new Panel();
 
             // Section A: Greek VAT
-            p.Controls.Add(MakeSectionTitle("ΥΠΟΛΟΓΙΣΤΗΣ ΦΠΑ ΕΛΛΑΔΑΣ (Καθαρή ↔ Τελική)", 4, 6));
+            p.Controls.Add(MakeSectionTitle("ΥΠΟΛΟΓΙΣΜΟΣ ΦΠΑ", 4, 6));
 
             double[] rates = new double[] { 24, 13, 6, 17 };
             int rx = 4;
@@ -1716,7 +1753,7 @@ namespace NillyCalcPro
             {
                 double r;
                 if (StudioMath.TryParseNum(_txtVatCustom.Text, out r) && r >= 0 && r <= 100)
-                { _vatRate = r; RecalcVatFromNet(); }
+                { _vatRate = r; RecalcVatFromNet(); UpdateRate(); }
             };
             p.Controls.Add(_txtVatCustom);
             p.Controls.Add(MakeMutedLabel("% ΦΠΑ", 358, 32, 64));
@@ -1746,7 +1783,7 @@ namespace NillyCalcPro
             p.Controls.Add(MakeCopyBtn("Αντιγραφή Σύνοψης ΦΠΑ", 4, 198, 420, delegate { CopyText(_lblVatResult.Text.Replace("\r\n", " | ").Replace("\n", " | ").Trim(), "ΦΠΑ"); }));
 
             // Section B: m2 & Material Costing
-            p.Controls.Add(MakeSectionTitle("ΥΠΟΛΟΓΙΣΤΗΣ m² & ΚΟΣΤΟΥΣ ΥΛΙΚΟΥ (Εκτυπώσεις / Επιγραφές)", 4, 248));
+            p.Controls.Add(MakeSectionTitle("ΕΠΙΦΑΝΕΙΑ ΚΑΙ ΚΟΣΤΟΣ ΥΛΙΚΟΥ", 4, 248));
 
             p.Controls.Add(MakeMutedLabel("Πλάτος", 4, 270, 92));
             _txtM2W = MakeInputBox("200", 4, 288, 92);
@@ -1794,7 +1831,7 @@ namespace NillyCalcPro
             p.Controls.Add(_lblM2Result);
 
             Win11Button btnCopyM2 = new Win11Button();
-            btnCopyM2.Text = "Αντιγραφή Προσφοράς m² (για Viber / Email)";
+            btnCopyM2.Text = "Αντιγραφή προσφοράς";
             btnCopyM2.StyleKind = Win11BtnStyle.Accent;
             btnCopyM2.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             btnCopyM2.Bounds = new Rectangle(4, 508, 420, 38);
@@ -1838,6 +1875,15 @@ namespace NillyCalcPro
                 net, _vatRate, vat, gross);
         }
 
+        private void UpdateRate() {
+            _chkM2Vat.Text="Προσθήκη ΦΠΑ "+StudioMath.Fmt(_vatRate,2)+"% στο τελικό σύνολο";
+            foreach(Control c in _tabPanels[3].Controls) {
+                var btn=c as Win11Button;
+                if(btn!=null && btn.Text.EndsWith("%")){btn.IsToggled=btn.Text==StudioMath.Fmt(_vatRate,2)+"%";btn.Invalidate();}
+            }
+            RecalcM2();
+        }
+
         private void RecalcM2()
         {
             double w, h, qty, price;
@@ -1856,14 +1902,14 @@ namespace NillyCalcPro
             double totalArea = areaEach * qty;
             double perim = 2.0 * (wm + hm) * qty;
             double net = totalArea * price;
-            double vat = _chkM2Vat.Checked ? (net * 0.24) : 0;
+            double vat = _chkM2Vat.Checked ? (net * _vatRate / 100.0) : 0;
             double gross = net + vat;
 
             _lblM2Result.Text = string.Format(
                 "Διάσταση      : {0} × {1} {2}  (× {3:0} τεμ.)\n" +
                 "Εμβαδόν       : {4:0.000} m²  (Περίμετρος: {5:0.00} m)\n" +
                 "Καθαρό Κόστος : {6:0.00} €  (@ {7:0.00} €/m²)\n" +
-                "ΦΠΑ (24%)     : {8:0.00} €\n" +
+                "ΦΠΑ ("+StudioMath.Fmt(_chkM2Vat.Checked?_vatRate:0,2)+"%)     : {8:0.00} €\n" +
                 "ΤΕΛΙΚΟ ΣΥΝΟΛΟ : {9:0.00} €",
                 StudioMath.Fmt(w, 1), StudioMath.Fmt(h, 1), u, qty, totalArea, perim, net, price, vat, gross);
         }
@@ -1931,7 +1977,7 @@ namespace NillyCalcPro
             this.TopMost = _pinned;
             _btnPin.Active = _pinned;
             _btnPin.Invalidate();
-            ShowToast(_pinned ? "Pinned: Always on Top" : "Unpinned");
+            ShowToast(_pinned ? "Πάντα στο προσκήνιο" : "Το καρφίτσωμα αφαιρέθηκε");
         }
 
         public void ApplyTheme(CalcTheme t)
@@ -1954,7 +2000,9 @@ namespace NillyCalcPro
             _lblDisp.ForeColor = t.TextPrimary;
 
             ApplyThemeRecursive(this, t);
+            ApplyThemeRecursive(_historyOverlay,t);
             _topBar.BackColor = t.CardBg;
+            StyleSuite();
             _topBar.Invalidate();
             SetStudioColor(_curColor, false);
         }
@@ -2013,6 +2061,7 @@ namespace NillyCalcPro
 
         private void OnGlobalKeyDown(object sender, KeyEventArgs e)
         {
+            if(_activeTab==0 && e.KeyCode==Keys.Escape && _historyOverlay.Visible){ShowHistory(false);e.SuppressKeyPress=true;return;}
             if (e.Control && e.Shift && e.KeyCode == Keys.C) { LaunchScreenPipette(); e.Handled = true; return; }
             if (e.Control && e.KeyCode == Keys.T) { TogglePin(); e.Handled = true; return; }
             if (e.Control && e.KeyCode == Keys.D1) { SwitchTab(0); e.Handled = true; return; }
@@ -2043,7 +2092,7 @@ namespace NillyCalcPro
             else if (e.KeyCode == Keys.Multiply || (e.Shift && e.KeyCode == Keys.D8)) { HandleCalcKey("×"); e.Handled = true; }
             else if (e.KeyCode == Keys.Divide || e.KeyCode == Keys.OemQuestion) { HandleCalcKey("÷"); e.Handled = true; }
             else if (e.KeyCode == Keys.Decimal || e.KeyCode == Keys.OemPeriod || e.KeyCode == Keys.Oemcomma) { HandleCalcKey("."); e.Handled = true; }
-            else if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Oemplus) { HandleCalcKey("="); e.Handled = true; }
+            else if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Oemplus) { HandleCalcKey("="); e.SuppressKeyPress = true; }
             else if (e.KeyCode == Keys.Back) { HandleCalcKey("⌫"); e.Handled = true; }
             else if (e.KeyCode == Keys.Escape) { HandleCalcKey("C"); e.Handled = true; }
             else if (e.KeyCode == Keys.Delete) { HandleCalcKey("CE"); e.Handled = true; }
@@ -2052,44 +2101,54 @@ namespace NillyCalcPro
 
         private void LoadSettings()
         {
-            try
-            {
-                string suiteTheme = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"NillySuite\suite.theme");
-                bool hasLocal = File.Exists(SettingsPath);
-                if (hasLocal)
-                {
-                    string[] lines = File.ReadAllLines(SettingsPath, Encoding.UTF8);
-                    for (int i = 0; i < lines.Length; i++)
-                    {
-                        int eq = lines[i].IndexOf('=');
-                        if (eq <= 0) continue;
-                        string k = lines[i].Substring(0, eq).Trim();
-                        string v = lines[i].Substring(eq + 1).Trim();
-                        if (k == "Theme" && v == "Light") _theme = CalcTheme.Win11Light();
-                        else if (k == "Pin" && v == "1") { _pinned = true; this.TopMost = true; _btnPin.Active = true; }
+            if(!Member) return;
+            try {
+                if(File.Exists(SettingsPath)) {
+                    var history=new List<string>();
+                    var colors=new List<Color>();
+                    foreach(string line in ReadPrivateText(SettingsPath).Split(new char[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries)) {
+                        int eq=line.IndexOf('=');
+                        if(eq<1)continue;
+                        string k=line.Substring(0,eq), v=line.Substring(eq+1);
+                        double n;
+                        Color col;
+                        if(k=="Theme" && v=="Light")_theme=CalcTheme.Win11Light();
+                        else if(k=="Pin" && v=="1")_pinned=TopMost=true;
+                        else if(k=="DPI" && StudioMath.TryParseNum(v,out n) && n>0 && n<=9600)_txtDpi.Text=v;
+                        else if(k=="Rate" && StudioMath.TryParseNum(v,out n) && n>=0 && n<=100)_txtVatCustom.Text=v;
+                        else if(k=="Color" && colors.Count<8 && StudioMath.TryParseHex(v,out col))colors.Add(col);
+                        else if(k=="History" && history.Count<35 && v.Contains("="))history.Add(v);
                     }
+                    if(colors.Count>0) {
+                        _recentColors=colors;
+                        _curColor=colors[0];
+                    }
+                    _history=history;
+                    foreach(var line in history)_historyList.Items.Add(line);
                 }
-                if (File.Exists(suiteTheme) && (!hasLocal || File.GetLastWriteTimeUtc(suiteTheme) > File.GetLastWriteTimeUtc(SettingsPath)))
-                {
-                    string s = File.ReadAllText(suiteTheme, Encoding.ASCII).Trim();
-                    if (s.Equals("light", StringComparison.OrdinalIgnoreCase)) _theme = CalcTheme.Win11Light();
-                    else if (s.Equals("dark", StringComparison.OrdinalIgnoreCase)) _theme = CalcTheme.Win11Dark();
+                if(File.Exists(ThemePath)) {
+                    string mode=File.ReadAllText(ThemePath,Encoding.ASCII).Trim();
+                    if(mode=="dark")_theme=CalcTheme.Win11Dark();
+                    else if(mode=="light")_theme=CalcTheme.Win11Light();
                 }
-            }
-            catch { }
+            } catch {_unreadable=true;}
         }
 
-        private void SaveSettings()
+        private bool SaveSettings()
         {
-            try
-            {
+            if(!_primary || !Member || _unreadable)return false;
+            try {
+                var data=new StringBuilder();
+                data.AppendLine("Theme="+(_theme.IsDark?"Dark":"Light"));
+                data.AppendLine("Pin="+(_pinned?"1":"0"));
+                data.AppendLine("DPI="+_dpi.ToString("R",CultureInfo.InvariantCulture));
+                data.AppendLine("Rate="+_vatRate.ToString("R",CultureInfo.InvariantCulture));
+                foreach(Color c in _recentColors)data.AppendLine("Color="+StudioMath.ToHex(c));
+                foreach(string entry in _history)data.AppendLine("History="+entry);
                 Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
-                File.WriteAllLines(SettingsPath, new string[] {
-                    "Theme=" + (_theme.IsDark ? "Dark" : "Light"),
-                    "Pin=" + (_pinned ? "1" : "0")
-                }, Encoding.UTF8);
-            }
-            catch { }
+                WritePrivate(SettingsPath,Encoding.UTF8.GetBytes(data.ToString()));
+                return true;
+            } catch {return false;}
         }
     }
 
@@ -2127,9 +2186,19 @@ namespace NillyCalcPro
                     if (h != IntPtr.Zero) { Native.ShowWindow(h, Native.SW_RESTORE); Native.SetForegroundWindow(h); }
                     return 0;
                 }
-                MainForm mf = new MainForm(initHex);
-                mf.Shown += delegate { Native.TrimMemory(); };
-                Application.Run(SuiteUpdater.Attach(mf, "nillycalc-pro", "NillyCalc-Pro", "Install_NillyCalcPro.ps1"));
+                bool reload;
+                do {
+                    FileStream lease=null;
+                    try {lease=NillyShellAI.AccountScope.Open(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),true);}
+                    catch(IOException){} catch(UnauthorizedAccessException){}
+                    using(lease)
+                    using(var mf=new MainForm(initHex,lease,createdNew)){
+                        mf.Shown+=delegate {Native.TrimMemory();};
+                        Application.Run(SuiteUpdater.Attach(mf,"nillycalc-pro","NillyCalc-Pro","Install_NillyCalcPro.ps1"));
+                        reload=mf.ReloadProfile;
+                        initHex=null;
+                    }
+                }while(reload);
             }
             return 0;
         }
